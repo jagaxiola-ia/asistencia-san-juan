@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2a900">
+<title>Asistencia empaque San Juan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ee,#1d1712);--card:light-dark(#fff,#2a221b);--ink:light-dark(#2b1d0e,#f4ead9);--mut:light-dark(#7a6650,#b9a88f);--line:light-dark(#e6dccb,#43372b);--yolk:#f2a900;--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2e6b30,#8fd694);--okbg:light-dark(#e3f1e3,#1f3a20);--badbg:light-dark(#fbe7e5,#3d1f1c);--warnbg:light-dark(#fff3d1,#3a2f12)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+h1{font:700 clamp(26px,6vw,36px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin:0}
+header{background:var(--yolk);color:#2b1d0e;padding:16px max(5vw,16px)}
+header small{opacity:.8}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.clock{font:700 clamp(56px,18vw,88px)/1 "Archivo Narrow",sans-serif;font-variant-numeric:tabular-nums}
+.date{color:var(--mut);margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chip{padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.no{background:var(--badbg);color:var(--red)}.chip.wait{background:var(--warnbg)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+select,input{width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:52px}
+:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.stamps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.stamp{min-height:100px;font:800 26px "Archivo Narrow",sans-serif;border-radius:14px;border:0}
+.stamp.in{background:var(--yolk);color:#2b1d0e}.stamp.out{background:var(--ink);color:var(--bg)}
+.stamp:disabled{opacity:.5;cursor:wait}
+.msg{margin-top:16px;padding:14px;border-radius:10px;font-weight:600;display:none}
+.msg.show{display:block}.msg.good{background:var(--okbg);color:var(--ok)}.msg.bad{background:var(--badbg);color:var(--red)}
+.mine{margin-top:14px;color:var(--mut);font-size:15px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:8px 0;min-height:44px}
+.note{font-size:14px;color:var(--mut);margin-top:18px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.msg.show{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.97);opacity:0}}}
+</style>
+</head>
+<body>
+<header><h1>Empaque San Juan</h1><small>Registro de asistencia</small></header>
+<main>
+  <div class="card">
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date"></div>
+    <div class="chips"><span id="cTag" class="chip no"></span><span id="cGps" class="chip wait">Buscando GPS…</span></div>
+
+    <form id="f">
+      <div id="pick">
+        <label for="worker">¿Quién eres?</label>
+        <select id="worker"><option value="">Cargando nombres…</option></select>
+      </div>
+      <div id="me" hidden><label>Trabajador</label><div style="font-size:22px;font-weight:800" id="meName"></div>
+        <button type="button" class="link" id="change">No soy yo, cambiar</button></div>
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••">
+      <div class="stamps">
+        <button type="button" class="stamp in" id="bIn">ENTRADA</button>
+        <button type="button" class="stamp out" id="bOut">SALIDA</button>
+      </div>
+    </form>
+    <div id="msg" class="msg" role="status"></div>
+    <div id="mine" class="mine"></div>
+  </div>
+  <p class="note">Para que tu marca quede verificada, abre esta página tocando la etiqueta NFC o escaneando el QR del empaque, y permite la ubicación.</p>
+</main>
+<script>
+{
+// ====== CONFIGURA AQUÍ ======
+const SCRIPT_URL = 'PEGA_AQUI_LA_URL_DE_TU_APPS_SCRIPT';  // termina en /exec
+// ============================
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'], MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const tick = () => { const d = new Date(); $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()); $('date').textContent = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+tick(); setInterval(tick, 5000);
+
+const ls = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} }, del(k) { try { localStorage.removeItem(k) } catch (e) {} } };
+const ss = { get(k) { try { return sessionStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { sessionStorage.setItem(k, v) } catch (e) {} } };
+
+// Dispositivo: id al azar para detectar un mismo teléfono marcando por varias personas
+let dev = ls.get('asj_dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 10); ls.set('asj_dev', dev); }
+
+// Código de la etiqueta: ?v=nfc&c=CODIGO (o #nfc-CODIGO). Vale 20 minutos tras abrir la página desde la etiqueta.
+let tag = null;
+{
+  const q = new URLSearchParams(location.search), h = location.hash.match(/^#(nfc|qr)-([a-z0-9]+)$/i);
+  const via = (q.get('v') || (h && h[1]) || '').toLowerCase(), c = q.get('c') || (h && h[2]) || '';
+  if (c) { tag = { via: via === 'qr' ? 'qr' : 'nfc', c, t: Date.now() }; ss.set('asj_tag', JSON.stringify(tag)); history.replaceState(null, '', location.pathname); }
+  else { try { const s = JSON.parse(ss.get('asj_tag')); if (s && Date.now() - s.t < 20 * 60e3) tag = s } catch (e) {} }
+}
+$('cTag').textContent = tag ? '✓ ' + tag.via.toUpperCase() + ' del empaque' : 'Sin NFC / QR';
+$('cTag').className = 'chip ' + (tag ? 'ok' : 'no');
+
+// GPS
+let pos = null;
+if ('geolocation' in navigator) {
+  navigator.geolocation.watchPosition(p => {
+    pos = { lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy };
+    $('cGps').textContent = '✓ GPS (±' + Math.round(p.coords.accuracy) + ' m)'; $('cGps').className = 'chip ok';
+  }, err => {
+    $('cGps').textContent = err.code === 1 ? 'Ubicación no permitida' : 'GPS no disponible'; $('cGps').className = 'chip no';
+  }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
+} else { $('cGps').textContent = 'GPS no disponible'; $('cGps').className = 'chip no'; }
+
+function say(t, good) { const m = $('msg'); m.textContent = t; m.className = 'msg show ' + (good ? 'good' : 'bad'); }
+function showMine(hoy) { $('mine').textContent = hoy && hoy.length ? 'Hoy: ' + hoy.map(x => x.tipo + ' ' + x.hora).join(' · ') : ''; }
+
+let workers = [];
+function showMe() {
+  const id = ls.get('asj_worker'), w = workers.find(x => x.id === id);
+  $('me').hidden = !w; $('pick').hidden = !!w;
+  if (w) { $('meName').textContent = w.nombre; $('worker').value = w.id; }
+}
+$('change').onclick = () => { ls.del('asj_worker'); $('worker').value = ''; showMe(); };
+$('worker').onchange = () => { if ($('worker').value) ls.set('asj_worker', $('worker').value); showMe(); };
+
+async function loadWorkers() {
+  if (SCRIPT_URL.indexOf('https://') !== 0) { say('Falta configurar la dirección del servidor (SCRIPT_URL).', false); return; }
+  try {
+    const r = await fetch(SCRIPT_URL); const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    workers = j.trabajadores;
+    const sel = $('worker'); sel.textContent = '';
+    sel.append(new Option('Elige tu nombre…', ''));
+    workers.forEach(w => sel.append(new Option(w.nombre, w.id)));
+    showMe();
+  } catch (e) { say('No se pudo cargar la lista. Revisa tu señal y recarga la página.', false); }
+}
+
+async function punch(tipo) {
+  const id = $('worker').value, pin = $('pin').value.trim();
+  if (!id) return say('Elige tu nombre.', false);
+  if (!pin) return say('Escribe tu PIN.', false);
+  $('bIn').disabled = $('bOut').disabled = true;
+  say('Enviando…', true);
+  const body = { trabajador: id, pin, tipo, dispositivo: dev, via: tag ? tag.via : '', codigo: tag ? tag.c : '' };
+  if (pos) Object.assign(body, pos);
+  try {
+    const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j.ok) {
+      ls.set('asj_worker', id); showMe();
+      say(j.tipo + ' registrada, ' + j.nombre + ', a las ' + j.hora + '. Verificación: ' + j.verificacion + (j.distancia !== '' ? ' (' + j.distancia + ' m)' : '') + '.', true);
+      $('pin').value = '';
+    } else say(j.error || 'No se guardó.', false);
+    showMine(j.hoy);
+  } catch (e) { say('No se guardó. Revisa la señal e intenta otra vez.', false); }
+  finally { $('bIn').disabled = $('bOut').disabled = false; }
+}
+$('bIn').onclick = () => punch('entrada');
+$('bOut').onclick = () => punch('salida');
+$('f').onsubmit = e => e.preventDefault();
+loadWorkers();
+}
+</script>
+</body>
+</html>
