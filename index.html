@@ -119,15 +119,24 @@ $('worker').onchange = () => { if ($('worker').value) ls.set('asj_worker', $('wo
 
 async function loadWorkers() {
   if (SCRIPT_URL.indexOf('https://') !== 0) { say('Falta configurar la dirección del servidor (SCRIPT_URL).', false); return; }
+  let j = null, last = '';
+  for (let i = 0; i < 3 && !j; i++) {
+    try {
+      const r = await fetch(SCRIPT_URL + '?t=' + Date.now(), { cache: 'no-store', redirect: 'follow' });
+      const txt = await r.text();
+      try { j = JSON.parse(txt) } catch (e) { last = 'Respuesta no válida (' + r.status + '): ' + txt.slice(0, 80) }
+    } catch (e) { last = e.message || String(e) }
+    if (!j) await new Promise(res => setTimeout(res, 1500));
+  }
   try {
-    const r = await fetch(SCRIPT_URL); const j = await r.json();
+    if (!j) throw new Error(last);
     if (!j.ok) throw new Error(j.error);
     workers = j.trabajadores;
     const sel = $('worker'); sel.textContent = '';
     sel.append(new Option('Elige tu nombre…', ''));
     workers.forEach(w => sel.append(new Option(w.nombre, w.id)));
     showMe();
-  } catch (e) { say('No se pudo cargar la lista. Revisa tu señal y recarga la página.', false); }
+  } catch (e) { say('No se pudo cargar la lista. Revisa tu señal y recarga la página. Detalle: ' + (e.message || e), false); }
 }
 
 async function punch(tipo) {
